@@ -42,6 +42,10 @@ export const AppDataSource = new DataSource({
   database: process.env.DB_DATABASE ?? 'cloudops_manager',
   charset: 'utf8mb4',
   timezone: 'Z',
+  extra: {
+    allowPublicKeyRetrieval:
+      (process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL ?? 'true') === 'true',
+  },
   synchronize: false,
   entities: [
     Team,

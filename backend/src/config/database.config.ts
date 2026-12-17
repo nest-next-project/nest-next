@@ -12,6 +12,11 @@ export const getTypeOrmConfig = (
   database: configService.get<string>('DB_DATABASE', 'cloudops_manager'),
   charset: 'utf8mb4',
   timezone: 'Z',
+  extra: {
+    allowPublicKeyRetrieval:
+      configService.get<string>('DB_ALLOW_PUBLIC_KEY_RETRIEVAL', 'true') ===
+      'true',
+  },
   autoLoadEntities: true,
   synchronize: false,
   migrationsRun: configService.get<string>('DB_MIGRATIONS_RUN', 'true') === 'true',

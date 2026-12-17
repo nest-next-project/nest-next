@@ -28,53 +28,73 @@ async function seed(): Promise<void> {
   const ruleRepo = AppDataSource.getRepository(AlertRule);
   const metricRepo = AppDataSource.getRepository(Metric);
 
-  const existingUsers = await userRepo.count();
-  if (existingUsers > 0) {
-    console.log('Seed skipped: database already contains users.');
+  const existingAdmin = await userRepo.findOneBy({ email: 'admin@cloudops.io' });
+  const existingProjects = await projectRepo.count();
+  if (existingAdmin && existingProjects > 0) {
+    console.log('Seed skipped: seeded accounts and projects already exist.');
     await AppDataSource.destroy();
     return;
   }
 
-  const platformTeam = await teamRepo.save(
-    teamRepo.create({
-      name: 'Platform Engineering',
-      description: 'Core Kubernetes, networking, and multi-cloud infrastructure team.',
-    }),
-  );
-  const sreTeam = await teamRepo.save(
-    teamRepo.create({
-      name: 'Site Reliability',
-      description: 'Observability, incident response, and production availability.',
-    }),
-  );
+  const platformTeam =
+    (await teamRepo.findOneBy({ name: 'Platform Engineering' })) ??
+    (await teamRepo.save(
+      teamRepo.create({
+        name: 'Platform Engineering',
+        description:
+          'Core Kubernetes, networking, and multi-cloud infrastructure team.',
+      }),
+    ));
+  const sreTeam =
+    (await teamRepo.findOneBy({ name: 'Site Reliability' })) ??
+    (await teamRepo.save(
+      teamRepo.create({
+        name: 'Site Reliability',
+        description:
+          'Observability, incident response, and production availability.',
+      }),
+    ));
 
   const defaultPass = await bcrypt.hash('CloudOps123!', 10);
-  await userRepo.save([
-    userRepo.create({
+  const seededUsers = [
+    {
       fullName: 'Sarah Connor',
       email: 'admin@cloudops.io',
       passwordHash: defaultPass,
       role: Role.ADMIN,
       isActive: true,
       teamId: platformTeam.id,
-    }),
-    userRepo.create({
+    },
+    {
       fullName: 'Alex Mercer',
       email: 'devops@cloudops.io',
       passwordHash: defaultPass,
       role: Role.DEVOPS,
       isActive: true,
       teamId: sreTeam.id,
-    }),
-    userRepo.create({
+    },
+    {
       fullName: 'Elena Vance',
       email: 'viewer@cloudops.io',
       passwordHash: defaultPass,
       role: Role.VIEWER,
       isActive: true,
       teamId: platformTeam.id,
-    }),
-  ]);
+    },
+  ];
+
+  for (const userData of seededUsers) {
+    const exists = await userRepo.findOneBy({ email: userData.email });
+    if (!exists) {
+      await userRepo.save(userRepo.create(userData));
+    }
+  }
+
+  if (existingProjects > 0) {
+    console.log('Seeded missing default users.');
+    await AppDataSource.destroy();
+    return;
+  }
 
   const billingProject = await projectRepo.save(
     projectRepo.create({
